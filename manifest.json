@@ -1,0 +1,15 @@
+{
+  "id": "morz.buttons-panel",
+  "name": "Buttons Panel",
+  "nameI18n": { "zh": "按钮面板" },
+  "version": "1.0.0",
+  "description": "A customizable buttons panel",
+  "descriptionI18n": { "zh": "一个可自定义的按钮面板" },
+  "category": "navigation",
+  "author": "Kevin",
+  "icon": "icon.svg",
+  "sdk": 1,
+  "minAppVersion": "0.3.16",
+  "styles": "styles.css",
+  "permissions": ["workspace", "vault:read", "settings", "editor:insert"]
+}
