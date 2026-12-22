@@ -414,7 +414,7 @@ function normalizeTab(raw) {
 }
 function normalizeState(raw) {
   const data = raw && typeof raw === "object" ? raw : {};
-  const tabs = Array.isArray(data.tabs) ? data.tabs.map(normalizeTab) : [normalizeTab({})];
+  const tabs = Array.isArray(data.tabs) ? data.tabs.map(normalizeTab) : [];
   const active = tabs.some((tab) => tab.id === data.activeTabId) ? data.activeTabId : tabs[0] ? tabs[0].id : "";
   return { version: 1, activeTabId: active, tabs };
 }
