@@ -89,12 +89,12 @@ export function openButtonEditor(root, tabId, buttonId) {
           if (index === 0) return;
           [actionDraft[index - 1], actionDraft[index]] = [actionDraft[index], actionDraft[index - 1]];
           renderActions();
-        }, "arrowUp");
+        }, "arrow-up");
         const down = mkButton(null, "bp-mini", () => {
           if (index === actionDraft.length - 1) return;
           [actionDraft[index + 1], actionDraft[index]] = [actionDraft[index], actionDraft[index + 1]];
           renderActions();
-        }, "arrowDown");
+        }, "arrow-down");
         const remove = mkButton(null, "bp-mini danger", () => {
           actionDraft.splice(index, 1);
           renderActions();

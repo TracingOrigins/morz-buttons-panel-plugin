@@ -602,22 +602,31 @@
 
 .bp-action-move {
   display: flex;
+  align-items: center;
   gap: 4px;
 }
 
 .bp-action-row-foot .bp-mini {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   width: 26px;
   height: 24px;
   padding: 0;
+  line-height: 1;
 }
 
 .bp-action-row-foot .bp-mini .bp-svg,
 .bp-action-row-foot .bp-mini .bp-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 14px;
   height: 14px;
+  margin: 0;
+  line-height: 1;
 }
 
 .bp-action-row-head select {
