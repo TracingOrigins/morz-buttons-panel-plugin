@@ -634,6 +634,12 @@ function searchControl(getOptions, initial, placeholder, config) {
   wrapper.append(field, popup);
   let options = [];
   let active = 0;
+  let popupInteractUntil = 0;
+  function markPopupInteraction() {
+    popupInteractUntil = Date.now() + 300;
+  }
+  popup.addEventListener("pointerdown", markPopupInteraction);
+  popup.addEventListener("mousedown", markPopupInteraction);
   const textOf = (value) => settings.labelFor ? settings.labelFor(value) : String(value || "");
   const valueOf = (text) => settings.valueFor ? settings.valueFor(text) : String(text || "");
   const iconOf = (value) => settings.iconFor ? settings.iconFor(value) : "";
@@ -656,6 +662,18 @@ function searchControl(getOptions, initial, placeholder, config) {
     popup.style.left = `${rect.left || 0}px`;
     popup.style.top = `${top}px`;
     popup.style.width = `${rect.width || 200}px`;
+  }
+  function scrollActiveIntoView() {
+    const items = popup.querySelectorAll(".bp-combo-option");
+    const item = items[active];
+    if (!item) return;
+    const top = Number(item.offsetTop);
+    const height = Number(item.offsetHeight);
+    const viewHeight = Number(popup.clientHeight);
+    if (!Number.isFinite(top) || !Number.isFinite(height) || !Number.isFinite(viewHeight)) return;
+    const viewTop = Number(popup.scrollTop) || 0;
+    if (top < viewTop) popup.scrollTop = top;
+    else if (top + height > viewTop + viewHeight) popup.scrollTop = top + height - viewHeight;
   }
   function renderPopup() {
     popup.replaceChildren();
@@ -684,6 +702,7 @@ function searchControl(getOptions, initial, placeholder, config) {
       });
     }
     popup.hidden = false;
+    popup.scrollTop = 0;
     positionPopup();
   }
   async function show() {
@@ -718,6 +737,7 @@ function searchControl(getOptions, initial, placeholder, config) {
       if (!items.length) return;
       active = event.key === "ArrowDown" ? (active + 1) % items.length : (active - 1 + items.length) % items.length;
       items.forEach((item, index) => item.classList.toggle("active", index === active));
+      scrollActiveIntoView();
       return;
     }
     if (event.key === "Enter" && !popup.hidden) {
@@ -730,6 +750,7 @@ function searchControl(getOptions, initial, placeholder, config) {
   });
   input.addEventListener("blur", () => {
     state.ctx.timers.setTimeout(() => {
+      if (Date.now() < popupInteractUntil) return;
       if (state.openCombo === wrapper) closeCombo();
       const value = valueOf(input.value);
       setSelected(value, textOf(value), iconOf(value));
