@@ -3,6 +3,7 @@
   --bp-panel: var(--ui-panel, var(--side-bar-bg-color, #1f1f1f));
   --bp-border: var(--ui-border, var(--divider-color, #3a3a3a));
   --bp-accent: var(--ui-accent, var(--primary-color, #7aa2f7));
+  --bp-on-accent: var(--ui-on-accent, #ffffff);
   --bp-hover: var(--ui-hover, var(--item-hover-bg-color, #2a2a2a));
   --bp-active: var(--ui-active, var(--active-file-bg-color, #333333));
   --bp-muted: var(--text-muted-color, #888888);
@@ -369,10 +370,10 @@
   background: var(--bp-hover);
 }
 
-.bp-btn-primary {
+.bp-panel .bp-btn-primary {
   border-color: var(--bp-accent);
   background: var(--bp-accent);
-  color: #ffffff;
+  color: var(--bp-on-accent);
 }
 
 .bp-btn-primary:hover {
