@@ -3,7 +3,13 @@ import { t } from '../core/i18n.js';
 import { clone, uid } from '../core/format.js';
 import { commit } from '../services/panel-store.js';
 import { openMenu } from './modal.js';
+import { pickIcon } from './icons.js';
 import { openTabEditor, openButtonEditor } from './editors.js';
+
+const ICON_LEFT = ["left", "arrow-left", "arrowLeft", "chevron-left", "chevronLeft"];
+const ICON_RIGHT = ["right", "arrow-right", "arrowRight", "chevron-right", "chevronRight"];
+const ICON_START = ["chevrons-left", "chevronsLeft", "skip-back", "skipBack", "first", "arrow-left", "arrowLeft", "chevron-left", "chevronLeft", "left"];
+const ICON_END = ["chevrons-right", "chevronsRight", "skip-forward", "skipForward", "last", "arrow-right", "arrowRight", "chevron-right", "chevronRight", "right"];
 
 export function openTabMenu(root, tab, x, y) {
   const index = state.panels.tabs.findIndex(item => item.id === tab.id);
@@ -24,19 +30,19 @@ export function openTabMenu(root, tab, x, y) {
       }),
     },
     {
-      label: t("moveLeft"), icon: "arrowLeft", enabled: index > 0,
+      label: t("moveLeft"), icon: pickIcon(...ICON_LEFT), enabled: index > 0,
       run: () => commit(() => { const list = state.panels.tabs; [list[index - 1], list[index]] = [list[index], list[index - 1]]; }),
     },
     {
-      label: t("moveRight"), icon: "arrowRight", enabled: index < state.panels.tabs.length - 1,
+      label: t("moveRight"), icon: pickIcon(...ICON_RIGHT), enabled: index < state.panels.tabs.length - 1,
       run: () => commit(() => { const list = state.panels.tabs; [list[index + 1], list[index]] = [list[index], list[index + 1]]; }),
     },
     {
-      label: t("moveToStart"), icon: "chevronLeft", enabled: index > 0,
+      label: t("moveToStart"), icon: pickIcon(...ICON_START), enabled: index > 0,
       run: () => commit(() => { const list = state.panels.tabs; list.unshift(list.splice(index, 1)[0]); }),
     },
     {
-      label: t("moveToEnd"), icon: "arrowRight", enabled: index < state.panels.tabs.length - 1,
+      label: t("moveToEnd"), icon: pickIcon(...ICON_END), enabled: index < state.panels.tabs.length - 1,
       run: () => commit(() => { const list = state.panels.tabs; list.push(list.splice(index, 1)[0]); }),
     },
     { label: t("delete"), icon: "trash", danger: true, run: () => void deleteTab(tab) },
@@ -72,24 +78,24 @@ export function openButtonMenu(root, tab, button, x, y) {
       }),
     },
     {
-      label: t("moveLeft"), icon: "arrowLeft", enabled: index > 0,
+      label: t("moveLeft"), icon: pickIcon(...ICON_LEFT), enabled: index > 0,
       run: () => commit(() => { const list = tab.buttons; [list[index - 1], list[index]] = [list[index], list[index - 1]]; }),
     },
     {
-      label: t("moveRight"), icon: "arrowRight", enabled: index < tab.buttons.length - 1,
+      label: t("moveRight"), icon: pickIcon(...ICON_RIGHT), enabled: index < tab.buttons.length - 1,
       run: () => commit(() => { const list = tab.buttons; [list[index + 1], list[index]] = [list[index], list[index + 1]]; }),
     },
     {
-      label: t("moveToStart"), icon: "chevronLeft", enabled: index > 0,
+      label: t("moveToStart"), icon: pickIcon(...ICON_START), enabled: index > 0,
       run: () => commit(() => { const list = tab.buttons; list.unshift(list.splice(index, 1)[0]); }),
     },
     {
-      label: t("moveToEnd"), icon: "arrowRight", enabled: index < tab.buttons.length - 1,
+      label: t("moveToEnd"), icon: pickIcon(...ICON_END), enabled: index < tab.buttons.length - 1,
       run: () => commit(() => { const list = tab.buttons; list.push(list.splice(index, 1)[0]); }),
     },
     {
       label: t("moveToCategory"), icon: "folder", enabled: submenu.length > 0,
-      run: () => openMenu(root, submenu.concat([{ label: t("back"), icon: "chevronLeft", run: () => openMenu(root, items, x, y) }]), x, y),
+      run: () => openMenu(root, submenu.concat([{ label: t("back"), icon: pickIcon(...ICON_LEFT), run: () => openMenu(root, items, x, y) }]), x, y),
     },
     { label: t("delete"), icon: "trash", danger: true, run: () => void deleteButton(tab, button) },
   ];

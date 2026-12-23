@@ -507,6 +507,17 @@ async function refreshIconOptions() {
 function getIconOptions() {
   return state.iconOptions || [];
 }
+function pickIcon(...candidates) {
+  const names = (state.iconOptions || []).map((item) => item.value);
+  const key = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const available = new Map(names.map((name) => [key(name), name]));
+  for (const candidate of candidates) {
+    if (names.includes(candidate)) return candidate;
+    const hit = available.get(key(candidate));
+    if (hit) return hit;
+  }
+  return "";
+}
 function hostIcon(name, extraClass, size) {
   const ui = state.ctx && state.ctx.ui;
   const iconsApi = ui && ui.icons;
@@ -1218,6 +1229,10 @@ function openButtonEditor(root, tabId, buttonId) {
 }
 
 // src/ui/menus.js
+var ICON_LEFT = ["left", "arrow-left", "arrowLeft", "chevron-left", "chevronLeft"];
+var ICON_RIGHT = ["right", "arrow-right", "arrowRight", "chevron-right", "chevronRight"];
+var ICON_START = ["chevrons-left", "chevronsLeft", "skip-back", "skipBack", "first", "arrow-left", "arrowLeft", "chevron-left", "chevronLeft", "left"];
+var ICON_END = ["chevrons-right", "chevronsRight", "skip-forward", "skipForward", "last", "arrow-right", "arrowRight", "chevron-right", "chevronRight", "right"];
 function openTabMenu(root, tab, x, y) {
   const index = state.panels.tabs.findIndex((item) => item.id === tab.id);
   if (index < 0) return;
@@ -1241,7 +1256,7 @@ function openTabMenu(root, tab, x, y) {
     },
     {
       label: t("moveLeft"),
-      icon: "arrowLeft",
+      icon: pickIcon(...ICON_LEFT),
       enabled: index > 0,
       run: () => commit(() => {
         const list = state.panels.tabs;
@@ -1250,7 +1265,7 @@ function openTabMenu(root, tab, x, y) {
     },
     {
       label: t("moveRight"),
-      icon: "arrowRight",
+      icon: pickIcon(...ICON_RIGHT),
       enabled: index < state.panels.tabs.length - 1,
       run: () => commit(() => {
         const list = state.panels.tabs;
@@ -1259,7 +1274,7 @@ function openTabMenu(root, tab, x, y) {
     },
     {
       label: t("moveToStart"),
-      icon: "chevronLeft",
+      icon: pickIcon(...ICON_START),
       enabled: index > 0,
       run: () => commit(() => {
         const list = state.panels.tabs;
@@ -1268,7 +1283,7 @@ function openTabMenu(root, tab, x, y) {
     },
     {
       label: t("moveToEnd"),
-      icon: "arrowRight",
+      icon: pickIcon(...ICON_END),
       enabled: index < state.panels.tabs.length - 1,
       run: () => commit(() => {
         const list = state.panels.tabs;
@@ -1307,7 +1322,7 @@ function openButtonMenu(root, tab, button, x, y) {
     },
     {
       label: t("moveLeft"),
-      icon: "arrowLeft",
+      icon: pickIcon(...ICON_LEFT),
       enabled: index > 0,
       run: () => commit(() => {
         const list = tab.buttons;
@@ -1316,7 +1331,7 @@ function openButtonMenu(root, tab, button, x, y) {
     },
     {
       label: t("moveRight"),
-      icon: "arrowRight",
+      icon: pickIcon(...ICON_RIGHT),
       enabled: index < tab.buttons.length - 1,
       run: () => commit(() => {
         const list = tab.buttons;
@@ -1325,7 +1340,7 @@ function openButtonMenu(root, tab, button, x, y) {
     },
     {
       label: t("moveToStart"),
-      icon: "chevronLeft",
+      icon: pickIcon(...ICON_START),
       enabled: index > 0,
       run: () => commit(() => {
         const list = tab.buttons;
@@ -1334,7 +1349,7 @@ function openButtonMenu(root, tab, button, x, y) {
     },
     {
       label: t("moveToEnd"),
-      icon: "arrowRight",
+      icon: pickIcon(...ICON_END),
       enabled: index < tab.buttons.length - 1,
       run: () => commit(() => {
         const list = tab.buttons;
@@ -1345,7 +1360,7 @@ function openButtonMenu(root, tab, button, x, y) {
       label: t("moveToCategory"),
       icon: "folder",
       enabled: submenu.length > 0,
-      run: () => openMenu(root, submenu.concat([{ label: t("back"), icon: "chevronLeft", run: () => openMenu(root, items, x, y) }]), x, y)
+      run: () => openMenu(root, submenu.concat([{ label: t("back"), icon: pickIcon(...ICON_LEFT), run: () => openMenu(root, items, x, y) }]), x, y)
     },
     { label: t("delete"), icon: "trash", danger: true, run: () => void deleteButton(tab, button) }
   ];

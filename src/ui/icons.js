@@ -48,6 +48,18 @@ export function getIconOptions() {
   return state.iconOptions || [];
 }
 
+export function pickIcon(...candidates) {
+  const names = (state.iconOptions || []).map(item => item.value);
+  const key = value => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const available = new Map(names.map(name => [key(name), name]));
+  for (const candidate of candidates) {
+    if (names.includes(candidate)) return candidate;
+    const hit = available.get(key(candidate));
+    if (hit) return hit;
+  }
+  return "";
+}
+
 function hostIcon(name, extraClass, size) {
   const ui = state.ctx && state.ctx.ui;
   const iconsApi = ui && ui.icons;
