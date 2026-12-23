@@ -995,6 +995,7 @@ function buildMenu(root) {
   const existing = getMenu(root);
   if (existing) return existing;
   const menu = el("div", "bp-menu");
+  menu.setAttribute("role", "menu");
   menu.hidden = true;
   return menu;
 }
