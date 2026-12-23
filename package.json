@@ -1,6 +1,6 @@
 {
   "name": "morz-buttons-panel-plugin",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Customizable tabbed buttons panel for the Morz editor",
   "scripts": {
