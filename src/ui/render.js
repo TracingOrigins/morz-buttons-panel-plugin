@@ -3,7 +3,7 @@ import { t } from '../core/i18n.js';
 import { el } from './dom.js';
 import { mkButton } from './button.js';
 import { makeIcon } from './icons.js';
-import { getMenu, getModal } from './modal.js';
+import { getMenu } from './modal.js';
 
 export function attachPress(element, onLongPress) {
   let timer = null;
@@ -63,20 +63,12 @@ function buildMenu(root) {
   return menu;
 }
 
-function buildModal(root) {
-  const existing = getModal(root);
-  if (existing) return existing;
-  const modal = el("div", "bp-modal");
-  modal.hidden = true;
-  return modal;
-}
-
 export function paint(root, deps) {
   const { commit, openTabEditor, openButtonEditor, openTabMenu, openButtonMenu, runActions } = deps;
   root.className = "bp-panel";
   state.openCombo = null;
   root.replaceChildren();
-  root.append(buildMenu(root), buildModal(root));
+  root.append(buildMenu(root));
 
   if (!state.panels.tabs.length) {
     const empty = el("div", "bp-empty");

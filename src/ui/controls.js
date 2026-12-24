@@ -48,12 +48,26 @@ export function markInvalid(control) {
   control.classList.add("bp-invalid");
 }
 
-export function closeCombo() {
-  if (!state.openCombo) return;
-  const popup = state.openCombo.querySelector(".bp-combo-popup");
-  if (popup) popup.hidden = true;
-  state.openCombo.classList.remove("open");
+const popups = new Set();
+
+export function cleanupPopups() {
+  for (const popup of popups) {
+    popup.remove();
+    popup.hidden = true;
+  }
+  popups.clear();
   state.openCombo = null;
+}
+
+export function closeCombo() {
+  if (state.openCombo) {
+    state.openCombo.classList.remove("open");
+    state.openCombo = null;
+  }
+  for (const popup of popups) {
+    popup.remove();
+    popup.hidden = true;
+  }
 }
 
 export function searchControl(getOptions, initial, placeholder, config) {
@@ -65,11 +79,13 @@ export function searchControl(getOptions, initial, placeholder, config) {
   input.type = "text";
   input.placeholder = placeholder || "";
   input.autocomplete = "off";
-  const popup = el("div", "bp-combo-popup");
+  const popup = el("div", "bp-suggest");
   popup.hidden = true;
   if (iconSlot) field.append(iconSlot);
   field.append(input);
-  wrapper.append(field, popup);
+  wrapper.append(field);
+  wrapper._popup = popup;
+  popups.add(popup);
 
   let options = [];
   let active = 0;
@@ -80,6 +96,7 @@ export function searchControl(getOptions, initial, placeholder, config) {
   }
   popup.addEventListener("pointerdown", markPopupInteraction);
   popup.addEventListener("mousedown", markPopupInteraction);
+  popup.addEventListener("contextmenu", event => event.preventDefault());
 
   const textOf = value => (settings.labelFor ? settings.labelFor(value) : String(value || ""));
   const valueOf = text => (settings.valueFor ? settings.valueFor(text) : String(text || ""));
@@ -106,10 +123,19 @@ export function searchControl(getOptions, initial, placeholder, config) {
     popup.style.left = `${rect.left || 0}px`;
     popup.style.top = `${top}px`;
     popup.style.width = `${rect.width || 200}px`;
+    let z = 1100;
+    if (window.getComputedStyle) {
+      const nodes = document.body.querySelectorAll(".modal-backdrop, .modal-backdrop .modal");
+      for (const node of nodes) {
+        const value = Number(window.getComputedStyle(node).zIndex);
+        if (Number.isFinite(value)) z = Math.max(z, value + 1);
+      }
+    }
+    popup.style.zIndex = String(z);
   }
 
   function scrollActiveIntoView() {
-    const items = popup.querySelectorAll(".bp-combo-option");
+    const items = popup.querySelectorAll(".bp-suggest-item");
     const item = items[active];
     if (!item) return;
     const top = Number(item.offsetTop);
@@ -122,6 +148,7 @@ export function searchControl(getOptions, initial, placeholder, config) {
   }
 
   function renderPopup() {
+    if (!wrapper.isConnected) return;
     popup.replaceChildren();
     const query = String(input.value || "").trim().toLowerCase();
     const matches = options.filter(option =>
@@ -129,13 +156,13 @@ export function searchControl(getOptions, initial, placeholder, config) {
     );
     active = 0;
     if (!matches.length) {
-      popup.append(el("div", "bp-combo-empty", t("noMatches")));
+      popup.append(el("div", "bp-suggest-empty", t("noMatches")));
     } else {
       matches.forEach((option, index) => {
-        const item = el("button", `bp-combo-option${index === 0 ? " active" : ""}`);
+        const item = el("button", `bp-suggest-item${index === 0 ? " active" : ""}`);
         item.type = "button";
         if (option.icon) item.append(makeIcon(option.icon));
-        const text = el("span", "bp-combo-option-label", option.label);
+        const text = el("span", "bp-suggest-value", option.label);
         if (option.detail) text.title = option.detail;
         item.append(text);
         item.addEventListener("pointerdown", event => event.preventDefault());
@@ -147,6 +174,7 @@ export function searchControl(getOptions, initial, placeholder, config) {
         popup.append(item);
       });
     }
+    if (!popup.isConnected) document.body.append(popup);
     popup.hidden = false;
     popup.scrollTop = 0;
     positionPopup();
@@ -158,6 +186,7 @@ export function searchControl(getOptions, initial, placeholder, config) {
       const loaded = await getOptions();
       options = Array.isArray(loaded) ? loaded : [];
     }
+    if (!wrapper.isConnected) return;
     renderPopup();
     state.openCombo = wrapper;
     wrapper.classList.add("open");
@@ -179,7 +208,7 @@ export function searchControl(getOptions, initial, placeholder, config) {
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      const items = popup.querySelectorAll(".bp-combo-option");
+      const items = popup.querySelectorAll(".bp-suggest-item");
       if (!items.length) return;
       active = event.key === "ArrowDown"
         ? (active + 1) % items.length
@@ -189,7 +218,7 @@ export function searchControl(getOptions, initial, placeholder, config) {
       return;
     }
     if (event.key === "Enter" && !popup.hidden) {
-      const item = popup.querySelectorAll(".bp-combo-option")[active];
+      const item = popup.querySelectorAll(".bp-suggest-item")[active];
       if (item) {
         event.preventDefault();
         item.click();

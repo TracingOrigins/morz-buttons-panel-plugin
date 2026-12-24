@@ -1,16 +1,15 @@
 import { state } from '../core/state.js';
 import { t } from '../core/i18n.js';
 import { el } from './dom.js';
-import { mkButton } from './button.js';
 import { makeIcon } from './icons.js';
 import { clearInvalid, closeCombo } from './controls.js';
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+let activeModal = null;
+let backdropHandler = null;
+
 export function getMenu(root) {
   return Array.from(root.children).find(node => node.classList.contains("bp-menu")) || null;
-}
-
-export function getModal(root) {
-  return Array.from(root.children).find(node => node.classList.contains("bp-modal")) || null;
 }
 
 export function closeMenu(root) {
@@ -20,17 +19,20 @@ export function closeMenu(root) {
   menu.replaceChildren();
 }
 
-export function closeModal(root) {
-  const modal = getModal(root);
-  if (!modal) return;
+export function closeModal() {
   closeCombo();
-  modal.hidden = true;
-  modal.replaceChildren();
+  if (backdropHandler) {
+    document.removeEventListener("click", backdropHandler, true);
+    backdropHandler = null;
+  }
+  if (!activeModal) return;
+  activeModal.remove();
+  activeModal = null;
 }
 
 export function closeOverlay(root) {
   closeMenu(root);
-  closeModal(root);
+  closeModal();
 }
 
 export function openMenu(root, items, clientX, clientY) {
@@ -59,32 +61,81 @@ export function openMenu(root, items, clientX, clientY) {
   menu.style.top = `${top}px`;
 }
 
-export function openModal(root, title, buildBody) {
-  const modal = getModal(root);
-  if (!modal) return;
-  modal.replaceChildren();
-  const dialog = el("div", "bp-dialog");
-  dialog.setAttribute("role", "dialog");
-  dialog.setAttribute("aria-modal", "true");
-  const body = el("div", "bp-dialog-body");
-  dialog.append(el("div", "bp-dialog-title", title), body);
-  const actions = el("div", "bp-dialog-actions");
-  const cancel = mkButton(t("cancel"), "bp-btn-ghost", () => closeModal(root));
-  const save = el("button", "bp-button bp-btn-primary", t("save"));
+function closeIcon() {
+  const icon = el("span", "icon");
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", "M6 6l12 12M18 6 6 18");
+  svg.append(path);
+  icon.append(svg);
+  return icon;
+}
+
+export function openModal(title, buildBody) {
+  closeModal();
+  const modal = el("div", "modal bp-editor-modal");
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", title);
+  modal.tabIndex = -1;
+
+  const header = el("div", "modal-header");
+  header.append(el("h2", "modal-title", title));
+  const close = el("button", "icon-button modal-close");
+  close.type = "button";
+  close.setAttribute("aria-label", t("close"));
+  close.append(closeIcon());
+  close.addEventListener("click", () => closeModal());
+  header.append(close);
+
+  const body = el("div", "modal-body");
+  const footer = el("div", "modal-footer");
+  const cancel = el("button", "button", t("cancel"));
+  cancel.type = "button";
+  cancel.setAttribute("data-value", "cancel");
+  cancel.addEventListener("click", () => closeModal());
+  const save = el("button", "button button-primary", t("save"));
   save.type = "button";
-  dialog.append(actions);
+  save.setAttribute("data-value", "ok");
+  footer.append(cancel, save);
+
+  modal.append(header, body, footer);
+  modal.addEventListener("contextmenu", event => {
+    const tag = event.target && event.target.tagName ? String(event.target.tagName).toLowerCase() : "";
+    if (tag === "input" || tag === "textarea") return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  const backdrop = el("div", "modal-backdrop");
+  backdrop.append(modal);
+  document.body.append(backdrop);
+  activeModal = backdrop;
+  backdropHandler = event => {
+    if (activeModal !== backdrop) return;
+    const target = event.target;
+    if (modal.contains(target)) return;
+    if (target && target.closest && target.closest(".bp-suggest")) return;
+    closeModal();
+  };
+  document.addEventListener("click", backdropHandler, true);
+
   const collect = buildBody(body) || (() => true);
   save.addEventListener("click", () => {
     clearInvalid(body);
     try {
-      if (collect() !== false) closeModal(root);
+      if (collect() !== false) closeModal();
     } catch (err) {
       state.ctx.ui.notice(err && err.message ? err.message : String(err), { kind: "error" });
     }
   });
-  actions.append(cancel, save);
-  modal.append(dialog);
-  modal.hidden = false;
   const first = body.querySelector("input, select, textarea");
   if (first) first.focus();
 }

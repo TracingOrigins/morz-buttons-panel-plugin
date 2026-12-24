@@ -36,6 +36,7 @@ export const STRINGS = {
   addAction: { en: "Add action", zh: "添加动作" },
   save: { en: "Save", zh: "保存" },
   cancel: { en: "Cancel", zh: "取消" },
+  close: { en: "Close", zh: "关闭" },
   required: { en: "Required", zh: "不能为空" },
   invalidUrl: { en: "Enter a valid URL with a scheme", zh: "请输入带协议的有效链接" },
   deleteCategoryTitle: { en: "Delete category?", zh: "删除分类？" },

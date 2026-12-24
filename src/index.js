@@ -5,6 +5,8 @@ import { load } from './services/panel-store.js';
 import { refreshCommandOptions, subscribeCommandChanges } from './services/commands.js';
 import { refreshIconOptions } from './ui/icons.js';
 import { createPanelController } from './ui/panel.js';
+import { closeModal } from './ui/modal.js';
+import { cleanupPopups } from './ui/controls.js';
 
 export async function activate(context) {
   state.ctx = context;
@@ -57,6 +59,8 @@ export async function activate(context) {
 }
 
 export function deactivate() {
+  closeModal();
+  cleanupPopups();
   state.roots.clear();
   state.panels = null;
   state.fileOptions = null;

@@ -13,7 +13,7 @@ import { openModal } from './modal.js';
 
 export function openTabEditor(root, tabId) {
   const tab = tabId ? state.panels.tabs.find(item => item.id === tabId) : null;
-  openModal(root, t(tab ? "editCategory" : "newCategory"), body => {
+  openModal(t(tab ? "editCategory" : "newCategory"), body => {
     const name = addField(body, t("nameLabel"), textControl(tab ? tab.name : "", t("namePlaceholder")));
     const icon = addField(body, t("iconLabel"), iconComboControl(tab ? tab.icon : ""));
     return () => {
@@ -46,7 +46,7 @@ export function openButtonEditor(root, tabId, buttonId) {
   const actionDraft = draft.actions.map(action => ({ ...action }));
   const controls = new Map();
 
-  openModal(root, t(button ? "editButton" : "newButton"), body => {
+  openModal(t(button ? "editButton" : "newButton"), body => {
     const name = addField(body, t("nameLabel"), textControl(draft.name, t("namePlaceholder")));
     const icon = addField(body, t("iconLabel"), iconComboControl(draft.icon));
     const description = addField(body, t("descriptionLabel"), textControl(draft.description, t("descriptionPlaceholder")));

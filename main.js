@@ -77,6 +77,7 @@ var STRINGS = {
   addAction: { en: "Add action", zh: "添加动作" },
   save: { en: "Save", zh: "保存" },
   cancel: { en: "Cancel", zh: "取消" },
+  close: { en: "Close", zh: "关闭" },
   required: { en: "Required", zh: "不能为空" },
   invalidUrl: { en: "Enter a valid URL with a scheme", zh: "请输入带协议的有效链接" },
   deleteCategoryTitle: { en: "Delete category?", zh: "删除分类？" },
@@ -622,12 +623,24 @@ function clearInvalid(node) {
 function markInvalid(control) {
   control.classList.add("bp-invalid");
 }
-function closeCombo() {
-  if (!state.openCombo) return;
-  const popup = state.openCombo.querySelector(".bp-combo-popup");
-  if (popup) popup.hidden = true;
-  state.openCombo.classList.remove("open");
+var popups = /* @__PURE__ */ new Set();
+function cleanupPopups() {
+  for (const popup of popups) {
+    popup.remove();
+    popup.hidden = true;
+  }
+  popups.clear();
   state.openCombo = null;
+}
+function closeCombo() {
+  if (state.openCombo) {
+    state.openCombo.classList.remove("open");
+    state.openCombo = null;
+  }
+  for (const popup of popups) {
+    popup.remove();
+    popup.hidden = true;
+  }
 }
 function searchControl(getOptions, initial, placeholder, config) {
   const settings = config || {};
@@ -638,11 +651,13 @@ function searchControl(getOptions, initial, placeholder, config) {
   input.type = "text";
   input.placeholder = placeholder || "";
   input.autocomplete = "off";
-  const popup = el("div", "bp-combo-popup");
+  const popup = el("div", "bp-suggest");
   popup.hidden = true;
   if (iconSlot) field.append(iconSlot);
   field.append(input);
-  wrapper.append(field, popup);
+  wrapper.append(field);
+  wrapper._popup = popup;
+  popups.add(popup);
   let options = [];
   let active = 0;
   let popupInteractUntil = 0;
@@ -651,6 +666,7 @@ function searchControl(getOptions, initial, placeholder, config) {
   }
   popup.addEventListener("pointerdown", markPopupInteraction);
   popup.addEventListener("mousedown", markPopupInteraction);
+  popup.addEventListener("contextmenu", (event) => event.preventDefault());
   const textOf = (value) => settings.labelFor ? settings.labelFor(value) : String(value || "");
   const valueOf = (text) => settings.valueFor ? settings.valueFor(text) : String(text || "");
   const iconOf = (value) => settings.iconFor ? settings.iconFor(value) : "";
@@ -673,9 +689,18 @@ function searchControl(getOptions, initial, placeholder, config) {
     popup.style.left = `${rect.left || 0}px`;
     popup.style.top = `${top}px`;
     popup.style.width = `${rect.width || 200}px`;
+    let z = 1100;
+    if (window.getComputedStyle) {
+      const nodes = document.body.querySelectorAll(".modal-backdrop, .modal-backdrop .modal");
+      for (const node of nodes) {
+        const value = Number(window.getComputedStyle(node).zIndex);
+        if (Number.isFinite(value)) z = Math.max(z, value + 1);
+      }
+    }
+    popup.style.zIndex = String(z);
   }
   function scrollActiveIntoView() {
-    const items = popup.querySelectorAll(".bp-combo-option");
+    const items = popup.querySelectorAll(".bp-suggest-item");
     const item = items[active];
     if (!item) return;
     const top = Number(item.offsetTop);
@@ -687,6 +712,7 @@ function searchControl(getOptions, initial, placeholder, config) {
     else if (top + height > viewTop + viewHeight) popup.scrollTop = top + height - viewHeight;
   }
   function renderPopup() {
+    if (!wrapper.isConnected) return;
     popup.replaceChildren();
     const query = String(input.value || "").trim().toLowerCase();
     const matches = options.filter(
@@ -694,13 +720,13 @@ function searchControl(getOptions, initial, placeholder, config) {
     );
     active = 0;
     if (!matches.length) {
-      popup.append(el("div", "bp-combo-empty", t("noMatches")));
+      popup.append(el("div", "bp-suggest-empty", t("noMatches")));
     } else {
       matches.forEach((option, index) => {
-        const item = el("button", `bp-combo-option${index === 0 ? " active" : ""}`);
+        const item = el("button", `bp-suggest-item${index === 0 ? " active" : ""}`);
         item.type = "button";
         if (option.icon) item.append(makeIcon(option.icon));
-        const text = el("span", "bp-combo-option-label", option.label);
+        const text = el("span", "bp-suggest-value", option.label);
         if (option.detail) text.title = option.detail;
         item.append(text);
         item.addEventListener("pointerdown", (event) => event.preventDefault());
@@ -712,6 +738,7 @@ function searchControl(getOptions, initial, placeholder, config) {
         popup.append(item);
       });
     }
+    if (!popup.isConnected) document.body.append(popup);
     popup.hidden = false;
     popup.scrollTop = 0;
     positionPopup();
@@ -722,6 +749,7 @@ function searchControl(getOptions, initial, placeholder, config) {
       const loaded = await getOptions();
       options = Array.isArray(loaded) ? loaded : [];
     }
+    if (!wrapper.isConnected) return;
     renderPopup();
     state.openCombo = wrapper;
     wrapper.classList.add("open");
@@ -744,7 +772,7 @@ function searchControl(getOptions, initial, placeholder, config) {
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      const items = popup.querySelectorAll(".bp-combo-option");
+      const items = popup.querySelectorAll(".bp-suggest-item");
       if (!items.length) return;
       active = event.key === "ArrowDown" ? (active + 1) % items.length : (active - 1 + items.length) % items.length;
       items.forEach((item, index) => item.classList.toggle("active", index === active));
@@ -752,7 +780,7 @@ function searchControl(getOptions, initial, placeholder, config) {
       return;
     }
     if (event.key === "Enter" && !popup.hidden) {
-      const item = popup.querySelectorAll(".bp-combo-option")[active];
+      const item = popup.querySelectorAll(".bp-suggest-item")[active];
       if (item) {
         event.preventDefault();
         item.click();
@@ -855,22 +883,12 @@ function commandComboControl(value) {
   return control;
 }
 
-// src/ui/button.js
-function mkButton(label, cls, onClick, iconName) {
-  const button = el("button", `bp-button${cls ? ` ${cls}` : ""}`);
-  button.type = "button";
-  if (iconName) button.append(makeIcon(iconName));
-  if (label) button.append(el("span", "", label));
-  button.addEventListener("click", onClick);
-  return button;
-}
-
 // src/ui/modal.js
+var SVG_NS2 = "http://www.w3.org/2000/svg";
+var activeModal = null;
+var backdropHandler = null;
 function getMenu(root) {
   return Array.from(root.children).find((node) => node.classList.contains("bp-menu")) || null;
-}
-function getModal(root) {
-  return Array.from(root.children).find((node) => node.classList.contains("bp-modal")) || null;
 }
 function closeMenu(root) {
   const menu = getMenu(root);
@@ -878,16 +896,19 @@ function closeMenu(root) {
   menu.hidden = true;
   menu.replaceChildren();
 }
-function closeModal(root) {
-  const modal = getModal(root);
-  if (!modal) return;
+function closeModal() {
   closeCombo();
-  modal.hidden = true;
-  modal.replaceChildren();
+  if (backdropHandler) {
+    document.removeEventListener("click", backdropHandler, true);
+    backdropHandler = null;
+  }
+  if (!activeModal) return;
+  activeModal.remove();
+  activeModal = null;
 }
 function closeOverlay(root) {
   closeMenu(root);
-  closeModal(root);
+  closeModal();
 }
 function openMenu(root, items, clientX, clientY) {
   const menu = getMenu(root);
@@ -914,34 +935,88 @@ function openMenu(root, items, clientX, clientY) {
   menu.style.left = `${left}px`;
   menu.style.top = `${top}px`;
 }
-function openModal(root, title, buildBody) {
-  const modal = getModal(root);
-  if (!modal) return;
-  modal.replaceChildren();
-  const dialog = el("div", "bp-dialog");
-  dialog.setAttribute("role", "dialog");
-  dialog.setAttribute("aria-modal", "true");
-  const body = el("div", "bp-dialog-body");
-  dialog.append(el("div", "bp-dialog-title", title), body);
-  const actions = el("div", "bp-dialog-actions");
-  const cancel = mkButton(t("cancel"), "bp-btn-ghost", () => closeModal(root));
-  const save = el("button", "bp-button bp-btn-primary", t("save"));
+function closeIcon() {
+  const icon = el("span", "icon");
+  const svg = document.createElementNS(SVG_NS2, "svg");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS(SVG_NS2, "path");
+  path.setAttribute("d", "M6 6l12 12M18 6 6 18");
+  svg.append(path);
+  icon.append(svg);
+  return icon;
+}
+function openModal(title, buildBody) {
+  closeModal();
+  const modal = el("div", "modal bp-editor-modal");
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", title);
+  modal.tabIndex = -1;
+  const header = el("div", "modal-header");
+  header.append(el("h2", "modal-title", title));
+  const close = el("button", "icon-button modal-close");
+  close.type = "button";
+  close.setAttribute("aria-label", t("close"));
+  close.append(closeIcon());
+  close.addEventListener("click", () => closeModal());
+  header.append(close);
+  const body = el("div", "modal-body");
+  const footer = el("div", "modal-footer");
+  const cancel = el("button", "button", t("cancel"));
+  cancel.type = "button";
+  cancel.setAttribute("data-value", "cancel");
+  cancel.addEventListener("click", () => closeModal());
+  const save = el("button", "button button-primary", t("save"));
   save.type = "button";
-  dialog.append(actions);
+  save.setAttribute("data-value", "ok");
+  footer.append(cancel, save);
+  modal.append(header, body, footer);
+  modal.addEventListener("contextmenu", (event) => {
+    const tag = event.target && event.target.tagName ? String(event.target.tagName).toLowerCase() : "";
+    if (tag === "input" || tag === "textarea") return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  const backdrop = el("div", "modal-backdrop");
+  backdrop.append(modal);
+  document.body.append(backdrop);
+  activeModal = backdrop;
+  backdropHandler = (event) => {
+    if (activeModal !== backdrop) return;
+    const target = event.target;
+    if (modal.contains(target)) return;
+    if (target && target.closest && target.closest(".bp-suggest")) return;
+    closeModal();
+  };
+  document.addEventListener("click", backdropHandler, true);
   const collect = buildBody(body) || (() => true);
   save.addEventListener("click", () => {
     clearInvalid(body);
     try {
-      if (collect() !== false) closeModal(root);
+      if (collect() !== false) closeModal();
     } catch (err) {
       state.ctx.ui.notice(err && err.message ? err.message : String(err), { kind: "error" });
     }
   });
-  actions.append(cancel, save);
-  modal.append(dialog);
-  modal.hidden = false;
   const first = body.querySelector("input, select, textarea");
   if (first) first.focus();
+}
+
+// src/ui/button.js
+function mkButton(label, cls, onClick, iconName) {
+  const button = el("button", `bp-button${cls ? ` ${cls}` : ""}`);
+  button.type = "button";
+  if (iconName) button.append(makeIcon(iconName));
+  if (label) button.append(el("span", "", label));
+  button.addEventListener("click", onClick);
+  return button;
 }
 
 // src/ui/render.js
@@ -999,19 +1074,12 @@ function buildMenu(root) {
   menu.hidden = true;
   return menu;
 }
-function buildModal(root) {
-  const existing = getModal(root);
-  if (existing) return existing;
-  const modal = el("div", "bp-modal");
-  modal.hidden = true;
-  return modal;
-}
 function paint(root, deps) {
   const { commit: commit2, openTabEditor: openTabEditor2, openButtonEditor: openButtonEditor2, openTabMenu: openTabMenu2, openButtonMenu: openButtonMenu2, runActions: runActions2 } = deps;
   root.className = "bp-panel";
   state.openCombo = null;
   root.replaceChildren();
-  root.append(buildMenu(root), buildModal(root));
+  root.append(buildMenu(root));
   if (!state.panels.tabs.length) {
     const empty = el("div", "bp-empty");
     empty.append(el("div", "bp-empty-text", t("emptyCategories")));
@@ -1068,7 +1136,7 @@ function paint(root, deps) {
 // src/ui/editors.js
 function openTabEditor(root, tabId) {
   const tab = tabId ? state.panels.tabs.find((item) => item.id === tabId) : null;
-  openModal(root, t(tab ? "editCategory" : "newCategory"), (body) => {
+  openModal(t(tab ? "editCategory" : "newCategory"), (body) => {
     const name = addField(body, t("nameLabel"), textControl(tab ? tab.name : "", t("namePlaceholder")));
     const icon = addField(body, t("iconLabel"), iconComboControl(tab ? tab.icon : ""));
     return () => {
@@ -1099,7 +1167,7 @@ function openButtonEditor(root, tabId, buttonId) {
   const draft = button ? clone(button) : { id: uid("btn"), name: "", icon: "", description: "", actions: [defaultAction()] };
   const actionDraft = draft.actions.map((action) => ({ ...action }));
   const controls = /* @__PURE__ */ new Map();
-  openModal(root, t(button ? "editButton" : "newButton"), (body) => {
+  openModal(t(button ? "editButton" : "newButton"), (body) => {
     const name = addField(body, t("nameLabel"), textControl(draft.name, t("namePlaceholder")));
     const icon = addField(body, t("iconLabel"), iconComboControl(draft.icon));
     const description = addField(body, t("descriptionLabel"), textControl(draft.description, t("descriptionPlaceholder")));
@@ -1504,6 +1572,8 @@ async function activate(context) {
   });
 }
 function deactivate() {
+  closeModal();
+  cleanupPopups();
   state.roots.clear();
   state.panels = null;
   state.fileOptions = null;
