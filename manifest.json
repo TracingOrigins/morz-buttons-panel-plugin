@@ -2,7 +2,7 @@
   "id": "morz.buttons-panel",
   "name": "Buttons Panel",
   "nameI18n": { "zh": "按钮面板" },
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A customizable buttons panel",
   "descriptionI18n": { "zh": "一个可自定义的按钮面板" },
   "category": "navigation",
